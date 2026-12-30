@@ -66,6 +66,10 @@ module.exports = async function handler(req, res) {
       });
     }
 
+const leader = Array.isArray(data.memberList)
+      ? data.memberList.find((m) => m.role === 'leader')
+      : null;
+
     return res.status(200).json({
       name: data.name,
       tag: data.tag,
@@ -75,8 +79,5 @@ module.exports = async function handler(req, res) {
       warWins: data.warWins || 0,
       warWinStreak: data.warWinStreak || 0,
       isWarLogPublic: Boolean(data.isWarLogPublic),
+      leaderName: leader ? leader.name : 'Unknown',
     });
-  } catch (err) {
-    return res.status(500).json({ error: 'CoC API server එකට connect වෙන්න බැරි වුණා.' });
-  }
-};
