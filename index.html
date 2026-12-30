@@ -561,6 +561,7 @@
             <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 shrink-0">Lv.${escapeHtml(clan.clanLevel)}</span>
           </div>
           <p class="text-xs text-slate-400 font-mono mt-0.5">${escapeHtml(clan.tag)} • 🏆 ${escapeHtml(clan.warWins)} Wins • 👥 ${escapeHtml(clan.members)}/50</p>
+<p class="text-[11px] text-slate-300 mt-0.5">👑 Leader: <span class="font-semibold text-white">${escapeHtml(clan.leaderName || 'Unknown')}</span></p>
           <div class="mt-1">${warLogBadge}</div>
         </div>
       `;
@@ -1140,7 +1141,7 @@
 
         await addDoc(collection(db, 'wars'), {
           hostUid: currentUser.uid,
-          hostName: currentUser.displayName || 'Clan Leader',
+          hostName: clan.leaderName || currentUser.displayName || 'Clan Leader',
           hostClanName: clan.name,
           hostClanTag: clan.tag,
           hostClanBadge: clan.badgeUrl || '',
