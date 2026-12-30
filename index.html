@@ -189,7 +189,7 @@
       <!-- Live Chat -->
       <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[170px] bg-slate-950/50"></div>
 
-      <!-- Chat Input + Complete Button -->
+      <!-- Chat Input + Host Complete / Challenger Cancel Buttons -->
       <div class="p-3 border-t border-slate-800 bg-slate-950 space-y-2 shrink-0">
         <form id="chatForm" class="flex gap-2">
           <input id="chatInput" maxlength="300" placeholder="Type a message..."
@@ -200,6 +200,9 @@
         </form>
         <button id="completeWarBtn" class="hidden w-full text-xs text-slate-400 hover:text-emerald-400 py-1 transition cursor-pointer">
           War එක ඉවර නම් මෙතන click කරලා Close කරන්න (Mark Completed)
+        </button>
+        <button id="cancelChallengeRoomBtn" class="hidden w-full text-xs text-red-400 hover:text-red-300 bg-red-500/10 hover:bg-red-500/20 py-1.5 rounded-lg font-semibold transition cursor-pointer">
+          ❌ Cancel My Challenge (War එක අවලංගු කරන්න)
         </button>
       </div>
     </div>
@@ -291,7 +294,7 @@
       return `https://link.clashofclans.com/en?action=OpenClanProfile&tag=${cleanTag(tag)}`;
     }
 
-    // CoC API Fetch Helper (calls our Vercel backend /api/coc.js)
+    // CoC API Fetch Helpers
     async function fetchCocClan(tagInput) {
       const cleaned = cleanTag(tagInput);
       if (!cleaned) throw new Error('වලංගු Clan Tag එකක් ගහන්න.');
@@ -326,6 +329,31 @@
           <div class="mt-0.5">${warLogBadge}</div>
         </div>
       `;
+    }
+
+    // Cancel Challenge Action (for Challenger)
+    async function cancelChallenge(warId) {
+      if (!warId || !currentUser) return;
+      if (!confirm('ඔයාගේ war challenge එක cancel කරන්නද? (Host ගේ war එක ආයේ Open වෙනවා)')) return;
+
+      try {
+        await updateDoc(doc(db, 'wars', warId), {
+          status: 'open',
+          challengerUid: null,
+          challengerName: null,
+          challengerClanName: null,
+          challengerClanTag: null,
+          challengerClanBadge: null,
+          challengerClanLevel: null,
+          challengerWarWins: null,
+        });
+        if (activeRoomId === warId) {
+          closeRoom();
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Cancel කරන්න බැරි වුණා: ' + err.message);
+      }
     }
 
     // Auth Actions
@@ -483,17 +511,36 @@
                   Reject
                 </button>
               `;
-            } else if (war.status === 'pending' && !isHost) {
+            } else if (war.status === 'pending' && isChallenger) {
+              actions = `
+                <span class="flex-1 text-xs text-yellow-400">Host accept කරනකන් ඉන්න...</span>
+                <button data-action="cancel-challenge" data-id="${escapeHtml(war.id)}"
+                  class="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-xs font-semibold transition cursor-pointer shrink-0">
+                  Cancel Request
+                </button>
+              `;
+            } else if (war.status === 'pending') {
               actions = `
                 <span class="w-full text-center text-xs text-yellow-400 py-1.5">
-                  ${isChallenger ? 'Host accept කරනකන් රැඳී සිටින්න...' : 'වෙනත් clan එකක් challenge කරලා තියෙන්නේ'}
+                  වෙනත් clan එකක් challenge කරලා තියෙන්නේ
                 </span>
               `;
-            } else if (war.status === 'matched' && (isHost || isChallenger)) {
+            } else if (war.status === 'matched' && isHost) {
               actions = `
                 <button data-action="open-room" data-id="${escapeHtml(war.id)}"
                   class="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-2 rounded-lg text-sm transition cursor-pointer">
                   💬 Open Match Room & Live Score
+                </button>
+              `;
+            } else if (war.status === 'matched' && isChallenger) {
+              actions = `
+                <button data-action="open-room" data-id="${escapeHtml(war.id)}"
+                  class="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-2 rounded-lg text-sm transition cursor-pointer">
+                  💬 Match Room
+                </button>
+                <button data-action="cancel-challenge" data-id="${escapeHtml(war.id)}"
+                  class="px-3 py-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-xs font-semibold transition cursor-pointer shrink-0">
+                  Cancel
                 </button>
               `;
             } else if (war.status === 'matched') {
@@ -654,6 +701,8 @@
             challengerClanLevel: null,
             challengerWarWins: null,
           });
+        } else if (action === 'cancel-challenge') {
+          await cancelChallenge(warId);
         } else if (action === 'open-room') {
           openRoom(warId);
         }
@@ -680,7 +729,7 @@
     document.getElementById('tabAll').onclick = () => { activeTab = 'all'; updateTabStyles(); };
     document.getElementById('tabMine').onclick = () => { activeTab = 'mine'; updateTabStyles(); };
 
-    // Create War Submit (auto-verifies if user didn't click Verify yet)
+    // Create War Submit
     document.getElementById('closeCreateModal').onclick = () => {
       document.getElementById('createModal').classList.add('hidden');
     };
@@ -800,7 +849,6 @@
           lastError = err;
         }
 
-        // If host war log is private or notInWar, try challenger clan tag
         if ((!warData || warData.state === 'notInWar') && war.challengerClanTag) {
           try {
             const altData = await fetchCocWar(war.challengerClanTag);
@@ -842,7 +890,6 @@
             </div>
 
             <div class="grid grid-cols-2 gap-3 items-center">
-              <!-- Clan 1 -->
               <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5">
                 <div class="flex items-center gap-2 mb-1.5">
                   ${renderBadge(c1.badgeUrl, 'w-8 h-8')}
@@ -858,7 +905,6 @@
                 <p class="text-[10px] text-slate-400 mt-1">Attacks: ${escapeHtml(c1.attacks)} / ${escapeHtml(maxAttacks)}</p>
               </div>
 
-              <!-- Clan 2 -->
               <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5">
                 <div class="flex items-center gap-2 mb-1.5">
                   ${renderBadge(c2.badgeUrl, 'w-8 h-8')}
@@ -937,10 +983,18 @@
       loadLiveWar(war);
 
       const completeBtn = document.getElementById('completeWarBtn');
+      const cancelBtn = document.getElementById('cancelChallengeRoomBtn');
+
       if (currentUser.uid === war.hostUid) {
         completeBtn.classList.remove('hidden');
       } else {
         completeBtn.classList.add('hidden');
+      }
+
+      if (currentUser.uid === war.challengerUid) {
+        cancelBtn.classList.remove('hidden');
+      } else {
+        cancelBtn.classList.add('hidden');
       }
 
       document.getElementById('roomModal').classList.remove('hidden');
@@ -1011,6 +1065,10 @@
       closeRoom();
     };
 
+    document.getElementById('cancelChallengeRoomBtn').onclick = () => {
+      if (activeRoomId) cancelChallenge(activeRoomId);
+    };
+
     // Listeners
     onAuthStateChanged(auth, (user) => {
       currentUser = user;
@@ -1024,6 +1082,15 @@
       (snapshot) => {
         document.getElementById('dbErrorBanner').classList.add('hidden');
         wars = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+        // If the active match room was cancelled or completed in real-time, close it
+        if (activeRoomId) {
+          const currentRoom = wars.find((w) => w.id === activeRoomId);
+          if (!currentRoom || currentRoom.status === 'open' || currentRoom.status === 'completed') {
+            closeRoom();
+          }
+        }
+
         renderWars();
       },
       (err) => {
