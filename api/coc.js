@@ -21,7 +21,13 @@ module.exports = async function handler(req, res) {
       headers: { Authorization: `Bearer ${token}` },
     });
 
-    const data = await response.json();
+    const rawText = await response.text();
+    let data = {};
+    try {
+      data = JSON.parse(rawText);
+    } catch (_) {
+      return res.status(502).json({ error: 'CoC Proxy server එකෙන් හරි response එකක් ආවේ නැහැ. ටිකකින් ආයේ try කරන්න.' });
+    }
 
     if (!response.ok) {
       if (data.reason === 'accessDenied.invalidIp') {
@@ -66,7 +72,7 @@ module.exports = async function handler(req, res) {
       });
     }
 
-const leader = Array.isArray(data.memberList)
+    const leader = Array.isArray(data.memberList)
       ? data.memberList.find((m) => m.role === 'leader')
       : null;
 
@@ -81,3 +87,7 @@ const leader = Array.isArray(data.memberList)
       isWarLogPublic: Boolean(data.isWarLogPublic),
       leaderName: leader ? leader.name : 'Unknown',
     });
+  } catch (err) {
+    return res.status(500).json({ error: 'CoC API server එකට connect වෙන්න බැරි වුණා.' });
+  }
+};
