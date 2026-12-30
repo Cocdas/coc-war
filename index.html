@@ -172,7 +172,6 @@
 
     <!-- War Cards Container -->
     <section id="warsContainer">
-      <!-- Initial Loading Skeleton -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         <div class="h-64 rounded-2xl bg-slate-900/60 border border-white/5 animate-pulse"></div>
         <div class="h-64 rounded-2xl bg-slate-900/60 border border-white/5 animate-pulse hidden md:block"></div>
@@ -398,6 +397,9 @@
           <button id="completeWarBtn" class="hidden flex-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 py-2 rounded-xl transition cursor-pointer">
             ✅ Mark War as Completed
           </button>
+          <button id="deleteWarRoomBtn" class="hidden px-4 text-xs font-semibold text-red-400 hover:text-red-300 bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 py-2 rounded-xl transition cursor-pointer shrink-0">
+            🗑️ Delete War
+          </button>
           <button id="cancelChallengeRoomBtn" class="hidden flex-1 text-xs font-semibold text-red-400 hover:text-red-300 bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 py-2 rounded-xl transition cursor-pointer">
             ❌ Cancel My Challenge
           </button>
@@ -587,7 +589,22 @@
     document.getElementById('closeGuideModal').onclick = closeGuide;
     document.getElementById('closeGuideBtn').onclick = closeGuide;
 
-    // Cancel Challenge Action (Challenger only - matches Firestore Rules)
+    // Delete Host War Action (works for open, pending, matched, completed)
+    async function deleteHostWar(warId) {
+      if (!warId || !currentUser) return;
+      if (!confirm('මේ war challenge එක සම්පූර්ණයෙන්ම delete කරන්නද?')) return;
+
+      try {
+        await deleteDoc(doc(db, 'wars', warId));
+        if (activeRoomId === warId) closeRoom();
+        showToast('War challenge එක delete කළා.', 'info');
+      } catch (err) {
+        console.error(err);
+        showToast('Delete කරන්න බැරි වුණා: ' + err.message, 'error');
+      }
+    }
+
+    // Cancel Challenge Action (Challenger only)
     async function cancelChallenge(warId) {
       if (!warId || !currentUser) return;
       if (!confirm('ඔයාගේ war challenge එක cancel කරන්නද? (Host ගේ war එක ආයේ Open වෙනවා)')) return;
@@ -673,7 +690,6 @@
       document.getElementById('statCompleted').textContent = completedCount;
       document.getElementById('tabAll').textContent = `Live Lobby (${liveTotal})`;
 
-      // Pending incoming requests badge for Host
       const incomingPending = currentUser
         ? wars.filter((w) => w.hostUid === currentUser.uid && w.status === 'pending').length
         : 0;
@@ -781,6 +797,13 @@
               `;
             }
 
+            const hostDeleteIconBtn = `
+              <button data-action="delete" data-id="${escapeHtml(war.id)}" title="Delete War Challenge"
+                class="px-3 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/25 border border-red-500/25 text-red-400 hover:text-red-300 text-xs font-semibold transition cursor-pointer shrink-0">
+                🗑️
+              </button>
+            `;
+
             let actions = '';
             if (war.status === 'open' && !isHost) {
               actions = `
@@ -795,26 +818,27 @@
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Waiting for challenger...
                 </span>
                 <button data-action="delete" data-id="${escapeHtml(war.id)}"
-                  class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 text-xs font-semibold transition cursor-pointer">
-                  Delete
+                  class="px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-400 text-xs font-semibold transition cursor-pointer">
+                  🗑️ Delete
                 </button>
               `;
             } else if (war.status === 'pending' && isHost) {
               actions = `
                 <button data-action="accept" data-id="${escapeHtml(war.id)}"
-                  class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2 rounded-xl text-sm transition cursor-pointer">
+                  class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition cursor-pointer">
                   Accept
                 </button>
                 <button data-action="reject" data-id="${escapeHtml(war.id)}"
-                  class="flex-1 bg-red-500/15 hover:bg-red-500/25 border border-red-500/25 text-red-300 font-semibold py-2 rounded-xl text-sm transition cursor-pointer">
+                  class="flex-1 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/25 text-amber-300 font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer">
                   Reject
                 </button>
+                ${hostDeleteIconBtn}
               `;
             } else if (war.status === 'pending' && isChallenger) {
               actions = `
                 <span class="flex-1 text-xs text-amber-300">Waiting for host approval...</span>
                 <button data-action="cancel-challenge" data-id="${escapeHtml(war.id)}"
-                  class="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/25 text-red-300 text-xs font-semibold transition cursor-pointer shrink-0">
+                  class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/25 text-red-300 text-xs font-semibold transition cursor-pointer shrink-0">
                   Cancel
                 </button>
               `;
@@ -826,6 +850,7 @@
                   class="flex-1 bg-gradient-to-r from-sky-400 to-sky-500 hover:from-sky-300 hover:to-sky-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition cursor-pointer">
                   💬 Match Room & Live Score
                 </button>
+                ${hostDeleteIconBtn}
               `;
             } else if (war.status === 'matched' && isChallenger) {
               actions = `
@@ -840,6 +865,14 @@
               `;
             } else if (war.status === 'matched') {
               actions = `<span class="w-full text-center text-xs text-sky-400/90 font-medium py-1.5">⚔️ Battle In Progress</span>`;
+            } else if (war.status === 'completed' && isHost) {
+              actions = `
+                <span class="flex-1 text-xs text-slate-500">Match Completed</span>
+                <button data-action="delete" data-id="${escapeHtml(war.id)}"
+                  class="px-3.5 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-400 text-xs font-semibold transition cursor-pointer">
+                  🗑️ Delete
+                </button>
+              `;
             } else if (war.status === 'completed') {
               actions = `<span class="w-full text-center text-xs text-slate-500 py-1">Match Completed</span>`;
             }
@@ -1015,9 +1048,7 @@
           document.getElementById('challengeModalTitle').textContent = `Challenge ${war.hostClanName}`;
           document.getElementById('challengeModal').classList.remove('hidden');
         } else if (action === 'delete') {
-          if (!confirm('මේ war challenge එක delete කරන්නද?')) return;
-          await deleteDoc(doc(db, 'wars', warId));
-          showToast('War challenge deleted.', 'info');
+          await deleteHostWar(warId);
         } else if (action === 'accept') {
           await updateDoc(doc(db, 'wars', warId), { status: 'matched' });
           showToast('Challenge accepted! Match Room unlocked.', 'success');
@@ -1337,10 +1368,12 @@
       document.getElementById('refreshWarBtn').onclick = () => loadLiveWar(war);
       loadLiveWar(war);
 
-      const completeBtn = document.getElementById('completeWarBtn');
-      const cancelBtn = document.getElementById('cancelChallengeRoomBtn');
-      completeBtn.classList.toggle('hidden', currentUser.uid !== war.hostUid);
-      cancelBtn.classList.toggle('hidden', currentUser.uid !== war.challengerUid);
+      const isHostUser = currentUser.uid === war.hostUid;
+      const isChallengerUser = currentUser.uid === war.challengerUid;
+
+      document.getElementById('completeWarBtn').classList.toggle('hidden', !isHostUser);
+      document.getElementById('deleteWarRoomBtn').classList.toggle('hidden', !isHostUser);
+      document.getElementById('cancelChallengeRoomBtn').classList.toggle('hidden', !isChallengerUser);
 
       document.getElementById('roomModal').classList.remove('hidden');
 
@@ -1421,6 +1454,10 @@
       await updateDoc(doc(db, 'wars', activeRoomId), { status: 'completed' });
       closeRoom();
       showToast('War marked as completed!', 'success');
+    };
+
+    document.getElementById('deleteWarRoomBtn').onclick = () => {
+      if (activeRoomId) deleteHostWar(activeRoomId);
     };
 
     document.getElementById('cancelChallengeRoomBtn').onclick = () => {
