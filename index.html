@@ -26,13 +26,11 @@
         </div>
       </div>
 
-      <div id="authSection" class="flex items-center gap-3">
-        <!-- JS renders Login or User Controls here -->
-      </div>
+      <div id="authSection" class="flex items-center gap-3"></div>
     </div>
   </header>
 
-  <!-- Error Banner (shows if Firestore DB or Rules aren't ready yet) -->
+  <!-- Error Banner -->
   <div id="dbErrorBanner" class="hidden bg-red-500/15 border-b border-red-500/30 text-red-200 text-xs text-center py-2.5 px-4"></div>
 
   <!-- Main Content -->
@@ -58,22 +56,29 @@
 
   <!-- CREATE WAR MODAL -->
   <div id="createModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-bold text-white">Post a War Challenge</h2>
-        <button id="closeCreateModal" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+        <button id="closeCreateModal" class="text-slate-400 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
       </div>
+
       <form id="createWarForm" class="space-y-4">
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Clan Name</label>
-          <input id="hostClanName" required maxlength="40" placeholder="e.g. SL Warriors"
-            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+          <label class="block text-xs text-slate-400 mb-1">Clan Tag (CoC API Auto-Verify)</label>
+          <div class="flex gap-2">
+            <input id="hostClanTag" required maxlength="15" placeholder="e.g. #2P8Q9R0L"
+              class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-amber-500" />
+            <button type="button" id="verifyHostBtn"
+              class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-semibold px-3.5 py-2 rounded-lg text-xs transition cursor-pointer shrink-0">
+              Verify Clan
+            </button>
+          </div>
+          <p id="hostVerifyMsg" class="text-xs mt-1.5 hidden"></p>
         </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Clan Tag</label>
-          <input id="hostClanTag" required maxlength="15" placeholder="e.g. #2P8Q9R0L"
-            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-amber-500" />
-        </div>
+
+        <!-- Verified Host Clan Preview -->
+        <div id="hostClanPreview" class="hidden p-3 rounded-xl bg-slate-950 border border-emerald-500/40 flex items-center gap-3"></div>
+
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">War Size</label>
@@ -90,6 +95,7 @@
               class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
           </div>
         </div>
+
         <div>
           <label class="block text-xs text-slate-400 mb-1">Prep / Battle Time</label>
           <select id="warTiming" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
@@ -99,12 +105,15 @@
             <option value="15m Prep / 1h Battle (Hard Mode)">15m Prep / 1h Battle (Hard Mode)</option>
           </select>
         </div>
+
         <div>
           <label class="block text-xs text-slate-400 mb-1">Start Time / Note</label>
           <input id="scheduleNote" maxlength="80" value="Ready Now" placeholder="e.g. Today 9:00 PM SL Time"
             class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
         </div>
-        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-lg text-sm transition cursor-pointer">
+
+        <button type="submit" id="submitCreateBtn"
+          class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-lg text-sm transition cursor-pointer">
           Post Challenge
         </button>
       </form>
@@ -116,20 +125,28 @@
     <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6">
       <div class="flex items-center justify-between mb-4">
         <h2 id="challengeModalTitle" class="text-lg font-bold text-white">Challenge Clan</h2>
-        <button id="closeChallengeModal" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+        <button id="closeChallengeModal" class="text-slate-400 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
       </div>
+
       <form id="challengeForm" class="space-y-4">
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Your Clan Name</label>
-          <input id="challengerClanName" required maxlength="40" placeholder="e.g. Colombo Titans"
-            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          <label class="block text-xs text-slate-400 mb-1">Your Clan Tag (CoC API Auto-Verify)</label>
+          <div class="flex gap-2">
+            <input id="challengerClanTag" required maxlength="15" placeholder="e.g. #9Y8U7I6O"
+              class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
+            <button type="button" id="verifyChallengerBtn"
+              class="bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-semibold px-3.5 py-2 rounded-lg text-xs transition cursor-pointer shrink-0">
+              Verify Clan
+            </button>
+          </div>
+          <p id="challengerVerifyMsg" class="text-xs mt-1.5 hidden"></p>
         </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Your Clan Tag</label>
-          <input id="challengerClanTag" required maxlength="15" placeholder="e.g. #9Y8U7I6O"
-            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
-        </div>
-        <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-lg text-sm transition cursor-pointer">
+
+        <!-- Verified Challenger Clan Preview -->
+        <div id="challengerClanPreview" class="hidden p-3 rounded-xl bg-slate-950 border border-emerald-500/40 flex items-center gap-3"></div>
+
+        <button type="submit" id="submitChallengeBtn"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-lg text-sm transition cursor-pointer">
           Send War Request
         </button>
       </form>
@@ -137,10 +154,10 @@
   </div>
 
   <!-- PRIVATE MATCH ROOM MODAL -->
-  <div id="roomModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+  <div id="roomModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
       <!-- Room Header -->
-      <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950 shrink-0">
         <div>
           <h2 id="roomTitle" class="font-bold text-white">Private Match Room</h2>
           <p id="roomSubtitle" class="text-xs text-slate-400"></p>
@@ -148,14 +165,32 @@
         <button id="closeRoomModal" class="text-slate-400 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
-      <!-- Clans VS Section -->
-      <div id="roomClans" class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 border-b border-slate-800 bg-slate-900/60"></div>
+      <!-- Scrollable Top Info: Clans VS + Live War Scoreboard -->
+      <div class="border-b border-slate-800 bg-slate-900/60 overflow-y-auto max-h-[45%] shrink-0">
+        <div id="roomClans" class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <!-- Live War Tracker -->
+        <div class="px-3.5 pb-3.5">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">📡 Live War Scoreboard</span>
+              <button id="refreshWarBtn"
+                class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-md transition cursor-pointer">
+                🔄 Refresh Live War
+              </button>
+            </div>
+            <div id="liveWarContent" class="text-xs text-slate-400 text-center py-2">
+              War එක පටන් ගත්තම live stars සහ % බලන්න "Refresh Live War" click කරන්න.
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- Live Chat -->
-      <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[220px] bg-slate-950/50"></div>
+      <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[170px] bg-slate-950/50"></div>
 
       <!-- Chat Input + Complete Button -->
-      <div class="p-3 border-t border-slate-800 bg-slate-950 space-y-2">
+      <div class="p-3 border-t border-slate-800 bg-slate-950 space-y-2 shrink-0">
         <form id="chatForm" class="flex gap-2">
           <input id="chatInput" maxlength="300" placeholder="Type a message..."
             class="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
@@ -170,7 +205,7 @@
     </div>
   </div>
 
-  <!-- Firebase + App Logic -->
+  <!-- Firebase + CoC API App Logic -->
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
     import {
@@ -215,6 +250,8 @@
     let challengeTargetId = null;
     let activeRoomId = null;
     let unsubscribeChat = null;
+    let verifiedHostClan = null;
+    let verifiedChallengerClan = null;
 
     // Helpers
     function escapeHtml(str) {
@@ -231,8 +268,64 @@
       return String(tag || '').trim().replace(/^#/, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
     }
 
+    function safeBadgeUrl(url) {
+      if (typeof url === 'string' && url.startsWith('https://api-assets.clashofclans.com/')) {
+        return url;
+      }
+      return '';
+    }
+
+    function renderBadge(url, sizeClass = 'w-12 h-12') {
+      const safe = safeBadgeUrl(url);
+      if (safe) {
+        return `<img src="${escapeHtml(safe)}" alt="Clan Badge" class="${sizeClass} object-contain shrink-0 drop-shadow" />`;
+      }
+      return `
+        <div class="${sizeClass} rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400 shrink-0 text-lg">
+          🛡️
+        </div>
+      `;
+    }
+
     function getCocDeepLink(tag) {
       return `https://link.clashofclans.com/en?action=OpenClanProfile&tag=${cleanTag(tag)}`;
+    }
+
+    // CoC API Fetch Helper (calls our Vercel backend /api/coc.js)
+    async function fetchCocClan(tagInput) {
+      const cleaned = cleanTag(tagInput);
+      if (!cleaned) throw new Error('වලංගු Clan Tag එකක් ගහන්න.');
+      const res = await fetch(`/api/coc?type=clan&tag=${encodeURIComponent(cleaned)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Clan එක හොයාගන්න බැරි වුණා.');
+      return data;
+    }
+
+    async function fetchCocWar(tagInput) {
+      const cleaned = cleanTag(tagInput);
+      if (!cleaned) throw new Error('වලංගු Clan Tag එකක් නැහැ.');
+      const res = await fetch(`/api/coc?type=war&tag=${encodeURIComponent(cleaned)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'War details ගන්න බැරි වුණා.');
+      return data;
+    }
+
+    function renderClanPreviewHtml(clan) {
+      const warLogBadge = clan.isWarLogPublic
+        ? `<span class="text-[11px] text-emerald-400">✅ War Log Public</span>`
+        : `<span class="text-[11px] text-amber-400">⚠️ War Log Private (Live score බලන්න Public කරන්න)</span>`;
+
+      return `
+        ${renderBadge(clan.badgeUrl, 'w-14 h-14')}
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <p class="font-bold text-white truncate">${escapeHtml(clan.name)}</p>
+            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 shrink-0">Lv.${escapeHtml(clan.clanLevel)}</span>
+          </div>
+          <p class="text-xs text-slate-400 font-mono">${escapeHtml(clan.tag)} • 🏆 ${escapeHtml(clan.warWins)} Wins • 👥 ${escapeHtml(clan.members)}/50</p>
+          <div class="mt-0.5">${warLogBadge}</div>
+        </div>
+      `;
     }
 
     // Auth Actions
@@ -241,7 +334,7 @@
         await signInWithPopup(auth, googleProvider);
       } catch (err) {
         console.error(err);
-        alert('Google Login අසාර්ථකයි. Firebase Authentication → Google Enable කරලා, Authorized Domains වල මේ link එක add කරලද බලන්න.');
+        alert('Google Login අසාර්ථකයි. Firebase Authorized Domains check කරන්න.');
       }
     }
 
@@ -250,7 +343,6 @@
       closeRoom();
     }
 
-    // Render Auth Header
     function renderAuth() {
       const el = document.getElementById('authSection');
       const hint = document.getElementById('loginHint');
@@ -273,6 +365,9 @@
           </button>
         `;
         document.getElementById('openCreateBtn').onclick = () => {
+          verifiedHostClan = null;
+          document.getElementById('hostClanPreview').classList.add('hidden');
+          document.getElementById('hostVerifyMsg').classList.add('hidden');
           document.getElementById('createModal').classList.remove('hidden');
         };
         document.getElementById('logoutBtn').onclick = handleLogout;
@@ -305,7 +400,7 @@
         container.innerHTML = `
           <div class="text-center py-20 border border-dashed border-slate-800 rounded-2xl bg-slate-900/30">
             <h2 class="text-lg font-semibold text-slate-300">දැනට Active Wars නැහැ</h2>
-            <p class="text-sm text-slate-500 mt-1">ඔයාගේ Clan එකේ පළවෙනි Friendly War Challenge එක දාලා පටන් ගන්න!</p>
+            <p class="text-sm text-slate-500 mt-1">ඔයාගේ Clan Tag එක දාලා පළවෙනි Friendly War Challenge එක පටන් ගන්න!</p>
           </div>
         `;
         return;
@@ -325,26 +420,38 @@
             };
             const [badgeCls, badgeTxt] = badgeMap[war.status] || badgeMap.open;
 
+            const hostStats = war.hostClanLevel
+              ? `<span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-semibold">Lv.${escapeHtml(war.hostClanLevel)}</span>
+                 <span class="text-[11px] text-slate-400">🏆 ${escapeHtml(war.hostWarWins || 0)} Wins</span>`
+              : '';
+
             let middleBox = '';
             if (war.status === 'pending' && war.challengerClanName) {
               middleBox = `
-                <div class="mt-3 p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-xs">
-                  <p class="text-yellow-300 font-semibold mb-1">Incoming Challenge:</p>
-                  <p class="text-white font-bold text-sm">
-                    ${escapeHtml(war.challengerClanName)}
-                    <span class="font-mono text-yellow-300 font-normal">(${escapeHtml(war.challengerClanTag)})</span>
-                  </p>
-                  <a href="${getCocDeepLink(war.challengerClanTag)}" target="_blank" rel="noreferrer"
-                     class="inline-block text-sky-400 hover:underline mt-1">
-                    Check Clan in CoC ↗
-                  </a>
+                <div class="mt-3 p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-xs flex items-center gap-3">
+                  ${renderBadge(war.challengerClanBadge, 'w-10 h-10')}
+                  <div class="min-w-0 flex-1">
+                    <p class="text-yellow-300 font-semibold">Incoming Challenge:</p>
+                    <p class="text-white font-bold text-sm truncate">
+                      ${escapeHtml(war.challengerClanName)}
+                      ${war.challengerClanLevel ? `<span class="text-[11px] text-amber-300 font-normal">Lv.${escapeHtml(war.challengerClanLevel)}</span>` : ''}
+                    </p>
+                    <div class="flex items-center gap-2 mt-0.5">
+                      <span class="font-mono text-yellow-300/90">${escapeHtml(war.challengerClanTag)}</span>
+                      <a href="${getCocDeepLink(war.challengerClanTag)}" target="_blank" rel="noreferrer" class="text-sky-400 hover:underline">
+                        Open in CoC ↗
+                      </a>
+                    </div>
+                  </div>
                 </div>
               `;
             } else if (war.status === 'matched' && war.challengerClanName) {
               middleBox = `
-                <div class="mt-3 p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs text-center">
-                  <span class="text-slate-300">VS </span>
-                  <span class="font-bold text-white">${escapeHtml(war.challengerClanName)}</span>
+                <div class="mt-3 p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs flex items-center justify-center gap-2">
+                  <span class="text-slate-400 font-bold">VS</span>
+                  ${renderBadge(war.challengerClanBadge, 'w-7 h-7')}
+                  <span class="font-bold text-white truncate">${escapeHtml(war.challengerClanName)}</span>
+                  ${war.challengerClanLevel ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">Lv.${escapeHtml(war.challengerClanLevel)}</span>` : ''}
                 </div>
               `;
             }
@@ -386,7 +493,7 @@
               actions = `
                 <button data-action="open-room" data-id="${escapeHtml(war.id)}"
                   class="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold py-2 rounded-lg text-sm transition cursor-pointer">
-                  💬 Open Match Room
+                  💬 Open Match Room & Live Score
                 </button>
               `;
             } else if (war.status === 'matched') {
@@ -405,14 +512,20 @@
                     </span>
                   </div>
 
-                  <h3 class="text-lg font-bold text-white truncate">${escapeHtml(war.hostClanName)}</h3>
-                  <div class="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
-                    <span class="font-mono text-amber-300/90">${escapeHtml(war.hostClanTag)}</span>
-                    <span>•</span>
-                    <span class="truncate">Host: ${escapeHtml(war.hostName)}</span>
+                  <!-- Host Clan Header with Badge -->
+                  <div class="flex items-center gap-3">
+                    ${renderBadge(war.hostClanBadge, 'w-12 h-12')}
+                    <div class="min-w-0 flex-1">
+                      <h3 class="text-lg font-bold text-white truncate leading-tight">${escapeHtml(war.hostClanName)}</h3>
+                      <div class="flex items-center gap-2 flex-wrap mt-1">
+                        <span class="font-mono text-xs text-amber-300/90">${escapeHtml(war.hostClanTag)}</span>
+                        ${hostStats}
+                      </div>
+                    </div>
                   </div>
+                  <p class="text-[11px] text-slate-500 mt-1.5 truncate">Host: ${escapeHtml(war.hostName)}</p>
 
-                  <div class="mt-4 space-y-1.5 text-sm text-slate-300 bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                  <div class="mt-3 space-y-1.5 text-sm text-slate-300 bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
                     <div>🛡️ ${escapeHtml(war.thRule)}</div>
                     <div>⏱️ ${escapeHtml(war.warTiming)}</div>
                     ${war.scheduleNote ? `<p class="text-xs text-slate-400 pt-1 border-t border-slate-800">Note: ${escapeHtml(war.scheduleNote)}</p>` : ''}
@@ -431,7 +544,81 @@
       `;
     }
 
-    // Event Delegation for Card Actions
+    // Verify Host Clan Button
+    async function verifyHostClan() {
+      const tag = document.getElementById('hostClanTag').value;
+      const msgEl = document.getElementById('hostVerifyMsg');
+      const previewEl = document.getElementById('hostClanPreview');
+      const btn = document.getElementById('verifyHostBtn');
+
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+      msgEl.classList.add('hidden');
+      previewEl.classList.add('hidden');
+
+      try {
+        const clan = await fetchCocClan(tag);
+        verifiedHostClan = clan;
+        document.getElementById('hostClanTag').value = clan.tag;
+        previewEl.innerHTML = renderClanPreviewHtml(clan);
+        previewEl.classList.remove('hidden');
+        return clan;
+      } catch (err) {
+        verifiedHostClan = null;
+        msgEl.textContent = '❌ ' + err.message;
+        msgEl.className = 'text-xs mt-1.5 text-red-400';
+        msgEl.classList.remove('hidden');
+        return null;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify Clan';
+      }
+    }
+
+    document.getElementById('verifyHostBtn').onclick = verifyHostClan;
+    document.getElementById('hostClanTag').addEventListener('input', () => {
+      verifiedHostClan = null;
+      document.getElementById('hostClanPreview').classList.add('hidden');
+    });
+
+    // Verify Challenger Clan Button
+    async function verifyChallengerClan() {
+      const tag = document.getElementById('challengerClanTag').value;
+      const msgEl = document.getElementById('challengerVerifyMsg');
+      const previewEl = document.getElementById('challengerClanPreview');
+      const btn = document.getElementById('verifyChallengerBtn');
+
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+      msgEl.classList.add('hidden');
+      previewEl.classList.add('hidden');
+
+      try {
+        const clan = await fetchCocClan(tag);
+        verifiedChallengerClan = clan;
+        document.getElementById('challengerClanTag').value = clan.tag;
+        previewEl.innerHTML = renderClanPreviewHtml(clan);
+        previewEl.classList.remove('hidden');
+        return clan;
+      } catch (err) {
+        verifiedChallengerClan = null;
+        msgEl.textContent = '❌ ' + err.message;
+        msgEl.className = 'text-xs mt-1.5 text-red-400';
+        msgEl.classList.remove('hidden');
+        return null;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify Clan';
+      }
+    }
+
+    document.getElementById('verifyChallengerBtn').onclick = verifyChallengerClan;
+    document.getElementById('challengerClanTag').addEventListener('input', () => {
+      verifiedChallengerClan = null;
+      document.getElementById('challengerClanPreview').classList.add('hidden');
+    });
+
+    // Card Actions
     document.getElementById('warsContainer').addEventListener('click', async (e) => {
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
@@ -444,6 +631,10 @@
         if (action === 'challenge') {
           if (!currentUser) return handleLogin();
           challengeTargetId = warId;
+          verifiedChallengerClan = null;
+          document.getElementById('challengerClanTag').value = '';
+          document.getElementById('challengerClanPreview').classList.add('hidden');
+          document.getElementById('challengerVerifyMsg').classList.add('hidden');
           document.getElementById('challengeModalTitle').textContent = `Challenge ${war.hostClanName}`;
           document.getElementById('challengeModal').classList.remove('hidden');
         } else if (action === 'delete') {
@@ -459,6 +650,9 @@
             challengerName: null,
             challengerClanName: null,
             challengerClanTag: null,
+            challengerClanBadge: null,
+            challengerClanLevel: null,
+            challengerWarWins: null,
           });
         } else if (action === 'open-room') {
           openRoom(warId);
@@ -486,7 +680,7 @@
     document.getElementById('tabAll').onclick = () => { activeTab = 'all'; updateTabStyles(); };
     document.getElementById('tabMine').onclick = () => { activeTab = 'mine'; updateTabStyles(); };
 
-    // Create War Form
+    // Create War Submit (auto-verifies if user didn't click Verify yet)
     document.getElementById('closeCreateModal').onclick = () => {
       document.getElementById('createModal').classList.add('hidden');
     };
@@ -495,16 +689,25 @@
       e.preventDefault();
       if (!currentUser) return alert('මුලින්ම Google Login වෙන්න.');
 
-      const hostClanName = document.getElementById('hostClanName').value.trim();
-      const rawTag = cleanTag(document.getElementById('hostClanTag').value);
-      if (!hostClanName || !rawTag) return alert('වලංගු Clan Name සහ Clan Tag එකක් දාන්න.');
+      const submitBtn = document.getElementById('submitCreateBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Posting...';
 
       try {
+        let clan = verifiedHostClan;
+        if (!clan) {
+          clan = await verifyHostClan();
+          if (!clan) return;
+        }
+
         await addDoc(collection(db, 'wars'), {
           hostUid: currentUser.uid,
           hostName: currentUser.displayName || 'Clan Leader',
-          hostClanName,
-          hostClanTag: `#${rawTag}`,
+          hostClanName: clan.name,
+          hostClanTag: clan.tag,
+          hostClanBadge: clan.badgeUrl || '',
+          hostClanLevel: clan.clanLevel || 1,
+          hostWarWins: clan.warWins || 0,
           format: document.getElementById('warFormat').value,
           thRule: document.getElementById('thRule').value.trim(),
           warTiming: document.getElementById('warTiming').value,
@@ -514,20 +717,27 @@
           challengerName: null,
           challengerClanName: null,
           challengerClanTag: null,
+          challengerClanBadge: null,
+          challengerClanLevel: null,
+          challengerWarWins: null,
           createdAt: serverTimestamp(),
         });
 
         e.target.reset();
+        verifiedHostClan = null;
         document.getElementById('thRule').value = 'TH15 Only';
         document.getElementById('scheduleNote').value = 'Ready Now';
         document.getElementById('createModal').classList.add('hidden');
       } catch (err) {
         console.error(err);
         alert('War එක save කරන්න බැරි වුණා: ' + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Post Challenge';
       }
     };
 
-    // Challenge Form
+    // Challenge Submit
     document.getElementById('closeChallengeModal').onclick = () => {
       document.getElementById('challengeModal').classList.add('hidden');
       challengeTargetId = null;
@@ -537,27 +747,144 @@
       e.preventDefault();
       if (!currentUser || !challengeTargetId) return;
 
-      const challengerClanName = document.getElementById('challengerClanName').value.trim();
-      const rawTag = cleanTag(document.getElementById('challengerClanTag').value);
-      if (!challengerClanName || !rawTag) return alert('වලංගු Clan Name සහ Clan Tag එකක් දාන්න.');
+      const submitBtn = document.getElementById('submitChallengeBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending...';
 
       try {
+        let clan = verifiedChallengerClan;
+        if (!clan) {
+          clan = await verifyChallengerClan();
+          if (!clan) return;
+        }
+
         await updateDoc(doc(db, 'wars', challengeTargetId), {
           status: 'pending',
           challengerUid: currentUser.uid,
           challengerName: currentUser.displayName || 'Challenger',
-          challengerClanName,
-          challengerClanTag: `#${rawTag}`,
+          challengerClanName: clan.name,
+          challengerClanTag: clan.tag,
+          challengerClanBadge: clan.badgeUrl || '',
+          challengerClanLevel: clan.clanLevel || 1,
+          challengerWarWins: clan.warWins || 0,
         });
 
         e.target.reset();
+        verifiedChallengerClan = null;
         document.getElementById('challengeModal').classList.add('hidden');
         challengeTargetId = null;
       } catch (err) {
         console.error(err);
         alert('Challenge එක යවන්න බැරි වුණා: ' + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send War Request';
       }
     };
+
+    // Live War Scoreboard Loader
+    async function loadLiveWar(war) {
+      const box = document.getElementById('liveWarContent');
+      const btn = document.getElementById('refreshWarBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Loading...';
+      box.innerHTML = `<p class="text-slate-400 py-2">CoC server එකෙන් live war details ගනිමින් පවතී...</p>`;
+
+      try {
+        let warData = null;
+        let lastError = null;
+
+        try {
+          warData = await fetchCocWar(war.hostClanTag);
+        } catch (err) {
+          lastError = err;
+        }
+
+        // If host war log is private or notInWar, try challenger clan tag
+        if ((!warData || warData.state === 'notInWar') && war.challengerClanTag) {
+          try {
+            const altData = await fetchCocWar(war.challengerClanTag);
+            if (altData && altData.state !== 'notInWar') {
+              warData = altData;
+            }
+          } catch (_) {}
+        }
+
+        if (!warData) {
+          throw lastError || new Error('Live war data ගන්න බැරි වුණා.');
+        }
+
+        if (warData.state === 'notInWar' || !warData.clan || !warData.opponent) {
+          box.innerHTML = `<p class="text-slate-400 py-1">දැනට මේ clans දෙක game එක ඇතුළේ Active War එකක නැහැ. Friendly War එක start කළාම ආයේ Refresh කරන්න.</p>`;
+          return;
+        }
+
+        const stateLabels = {
+          preparation: ['bg-yellow-500/20 text-yellow-300', 'PREPARATION DAY'],
+          inWar: ['bg-emerald-500/20 text-emerald-300', 'LIVE IN WAR'],
+          warEnded: ['bg-sky-500/20 text-sky-300', 'WAR ENDED'],
+        };
+        const [stCls, stText] = stateLabels[warData.state] || ['bg-slate-800 text-slate-300', warData.state];
+
+        const c1 = warData.clan;
+        const c2 = warData.opponent;
+        const maxAttacks = warData.teamSize * (warData.attacksPerMember || 2);
+
+        const roomTags = [cleanTag(war.hostClanTag), cleanTag(war.challengerClanTag)];
+        const isDifferentWar =
+          !roomTags.includes(cleanTag(c1.tag)) || !roomTags.includes(cleanTag(c2.tag));
+
+        box.innerHTML = `
+          <div class="space-y-2.5 text-left">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${stCls}">${escapeHtml(stText)}</span>
+              <span class="text-[11px] text-slate-400">${escapeHtml(warData.teamSize)}v${escapeHtml(warData.teamSize)} War</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 items-center">
+              <!-- Clan 1 -->
+              <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5">
+                <div class="flex items-center gap-2 mb-1.5">
+                  ${renderBadge(c1.badgeUrl, 'w-8 h-8')}
+                  <span class="font-bold text-white text-xs truncate">${escapeHtml(c1.name)}</span>
+                </div>
+                <div class="flex items-baseline justify-between text-xs">
+                  <span class="text-amber-400 font-bold text-base">⭐ ${escapeHtml(c1.stars)}</span>
+                  <span class="text-slate-300 font-mono">${escapeHtml(c1.destruction.toFixed(1))}%</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1.5 overflow-hidden">
+                  <div class="bg-amber-400 h-full" style="width:${Math.min(100, c1.destruction)}%"></div>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-1">Attacks: ${escapeHtml(c1.attacks)} / ${escapeHtml(maxAttacks)}</p>
+              </div>
+
+              <!-- Clan 2 -->
+              <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5">
+                <div class="flex items-center gap-2 mb-1.5">
+                  ${renderBadge(c2.badgeUrl, 'w-8 h-8')}
+                  <span class="font-bold text-white text-xs truncate">${escapeHtml(c2.name)}</span>
+                </div>
+                <div class="flex items-baseline justify-between text-xs">
+                  <span class="text-sky-400 font-bold text-base">⭐ ${escapeHtml(c2.stars)}</span>
+                  <span class="text-slate-300 font-mono">${escapeHtml(c2.destruction.toFixed(1))}%</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1.5 overflow-hidden">
+                  <div class="bg-sky-400 h-full" style="width:${Math.min(100, c2.destruction)}%"></div>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-1">Attacks: ${escapeHtml(c2.attacks)} / ${escapeHtml(maxAttacks)}</p>
+              </div>
+            </div>
+
+            ${isDifferentWar ? `<p class="text-[11px] text-amber-400/90 text-center">⚠️ සටහන: දැනට පෙන්නන්නේ මේ clan එකේ වෙනත් active war එකක්.</p>` : ''}
+          </div>
+        `;
+      } catch (err) {
+        box.innerHTML = `<p class="text-red-400 py-1">❌ ${escapeHtml(err.message)}</p>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔄 Refresh Live War';
+      }
+    }
 
     // Private Match Room + Live Chat
     function openRoom(warId) {
@@ -570,11 +897,16 @@
 
       document.getElementById('roomClans').innerHTML = `
         <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
-          <p class="text-[11px] uppercase tracking-wider text-amber-400 font-semibold">Host Clan</p>
-          <p class="font-bold text-white text-base truncate">${escapeHtml(war.hostClanName)}</p>
-          <div class="flex items-center gap-2 mt-1">
-            <span class="font-mono text-xs text-slate-300">${escapeHtml(war.hostClanTag)}</span>
-            <button data-copy="${escapeHtml(war.hostClanTag)}" class="text-xs text-slate-400 hover:text-white underline cursor-pointer">Copy</button>
+          <div class="flex items-center gap-2.5">
+            ${renderBadge(war.hostClanBadge, 'w-11 h-11')}
+            <div class="min-w-0 flex-1">
+              <p class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">Host Clan</p>
+              <p class="font-bold text-white text-sm truncate">${escapeHtml(war.hostClanName)}</p>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs text-slate-300">${escapeHtml(war.hostClanTag)}</span>
+                <button data-copy="${escapeHtml(war.hostClanTag)}" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer">Copy</button>
+              </div>
+            </div>
           </div>
           <a href="${getCocDeepLink(war.hostClanTag)}" target="_blank" rel="noreferrer"
              class="mt-2.5 w-full inline-flex items-center justify-center bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold py-1.5 rounded-lg transition">
@@ -583,11 +915,16 @@
         </div>
 
         <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
-          <p class="text-[11px] uppercase tracking-wider text-sky-400 font-semibold">Challenger Clan</p>
-          <p class="font-bold text-white text-base truncate">${escapeHtml(war.challengerClanName)}</p>
-          <div class="flex items-center gap-2 mt-1">
-            <span class="font-mono text-xs text-slate-300">${escapeHtml(war.challengerClanTag)}</span>
-            <button data-copy="${escapeHtml(war.challengerClanTag)}" class="text-xs text-slate-400 hover:text-white underline cursor-pointer">Copy</button>
+          <div class="flex items-center gap-2.5">
+            ${renderBadge(war.challengerClanBadge, 'w-11 h-11')}
+            <div class="min-w-0 flex-1">
+              <p class="text-[10px] uppercase tracking-wider text-sky-400 font-semibold">Challenger Clan</p>
+              <p class="font-bold text-white text-sm truncate">${escapeHtml(war.challengerClanName)}</p>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs text-slate-300">${escapeHtml(war.challengerClanTag)}</span>
+                <button data-copy="${escapeHtml(war.challengerClanTag)}" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer">Copy</button>
+              </div>
+            </div>
           </div>
           <a href="${getCocDeepLink(war.challengerClanTag)}" target="_blank" rel="noreferrer"
              class="mt-2.5 w-full inline-flex items-center justify-center bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-semibold py-1.5 rounded-lg transition">
@@ -595,6 +932,9 @@
           </a>
         </div>
       `;
+
+      document.getElementById('refreshWarBtn').onclick = () => loadLiveWar(war);
+      loadLiveWar(war);
 
       const completeBtn = document.getElementById('completeWarBtn');
       if (currentUser.uid === war.hostUid) {
@@ -689,7 +1029,7 @@
       (err) => {
         console.error('Firestore Error:', err);
         const banner = document.getElementById('dbErrorBanner');
-        banner.textContent = '⚠️ Firestore Database connect වෙන්නේ නැහැ: Firebase Console එකේ Firestore Database හදලා Rules Publish කරන්න.';
+        banner.textContent = '⚠️ Firestore Database connect වෙන්නේ නැහැ: Firebase Console එකේ Firestore Database සහ Rules check කරන්න.';
         banner.classList.remove('hidden');
         renderWars();
       }
